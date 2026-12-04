@@ -26,17 +26,21 @@ jobs:
         env:
           INPUT_TAG: ${{ inputs.tag }}
           REPO: ${{ github.repository }}
+          # sem token a API anonima do runner estoura o rate limit (403)
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ -n "$INPUT_TAG" ]; then
             ver="${INPUT_TAG#v}"; ver="${ver#M}"
             changed=true   # manual: sempre reconstroi
           else
-            ver=$(curl -fsSL https://api.github.com/repos/gz83/thorium/releases/latest \
+            ver=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              https://api.github.com/repos/gz83/thorium/releases/latest \
               | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)
             ver="${ver#M}"   # upstream usa M156.0.8078.28; aqui e so o numero
             # repositorio sem release propia: curl falha => own vazio => changed=true
-            own=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
+            own=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
               | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4 || true)
             if [ "$own" = "v$ver" ]; then
               changed=false  # origem igual a ultima publicada: nada a fazer

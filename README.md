@@ -68,7 +68,7 @@ Flags de execução: cada linha do `~/.config/thorium-flags.conf` vira uma flag 
 Cole em `~/.config/thorium-flags.conf` (uma flag por linha):
 
 ```bash
---ozone-platform-hint=auto
+--ozone-platform=x11
 --force-dark-mode
 --ignore-gpu-blocklist
 --enable-features=AcceleratedVideoEncoder,VaapiIgnoreDriverChecks
@@ -76,7 +76,7 @@ Cole em `~/.config/thorium-flags.conf` (uma flag por linha):
 
 | Flag | Efeito comprovado |
 |---|---|
-| `--ozone-platform-hint=auto` | Thorium nativo no Wayland (não XWayland), zero regressões |
+| `--ozone-platform=x11` | Roda via XWayland: no 158 é o único modo com GPU acelerada em Polaris. No Wayland nativo (`--ozone-platform-hint=auto`) o processo de GPU crasheia 3× no boot e o Chromium desliga toda a aceleração (verificado: 0 crashes e WebGL ANGLE/OpenGL com `x11`; tudo software no Wayland) |
 | `--force-dark-mode` | Escurece o conteúdo dos sites pelo Chromium puro |
 | `--ignore-gpu-blocklist` ＋ `AcceleratedVideoEncoder,VaapiIgnoreDriverChecks` | Libera o encode VA-API/VCE que o Chromium bloqueia em Linux/AMD — `Video Encode: Hardware accelerated` (H264 até 4096×4096/30fps no RX 580). Decode segue de fábrica (H264 + HEVC Main10) |
 

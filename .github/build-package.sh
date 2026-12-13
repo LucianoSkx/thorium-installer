@@ -16,10 +16,14 @@ DEB="thorium-browser_${VER_UP}_${VARIANT}.deb"
 # (repos já trazem openssl 4, quebrando deps libcrypto.so=3 dos pacotes instalados)
 pacman -Syu --noconfirm --needed libarchive
 
+# baixa o .deb uma vez para hashear; o PKGBUILD confere a integridade
+mkdir -p /build/src
+curl -fsSL --retry 3 --retry-all-errors -o "/build/src/$DEB" "$DEB_URL/$DEB"
+DEB_SHA=$(sha256sum "/build/src/$DEB" | cut -d' ' -f1)
+
 # makepkg não roda como root
 useradd -m builder
-mkdir -p /build
-chown builder /build
+chown -R builder /build
 
 # Wrapper que le ~/.config/thorium-flags.conf e checagem runtime de CPU, dos
 # scripts do PKGBUILD thorium-browser-beta-avx2-bin (RubenKelevra); os thresholds
@@ -213,7 +217,7 @@ conflicts=('thorium-browser-bin' 'thorium-browser-sse3-bin'
 options=('!strip' '!debug' '!emptydirs')
 source=('${DEB_URL}/${DEB}' 'thorium-browser.sh' 'check-cpu-support')
 noextract=('${DEB}')
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+sha256sums=('${DEB_SHA}' 'SKIP' 'SKIP')
 
 package() {
 	bsdtar -C "\$srcdir" -xf "\$srcdir/${DEB}" data.tar.xz
@@ -242,7 +246,13 @@ fi
 cd /build
 su builder -c "makepkg -f --noconfirm --noprogressbar --nodeps ${CONF}"
 
-pkg=$(ls *.pkg.tar.zst | grep -v -- '-debug-')
+pkg=''
+for f in *.pkg.tar.zst; do
+	case $f in *-debug-*) continue ;; esac
+	pkg=$f
+	break
+done
+[ -n "$pkg" ] || { echo "nenhum pacote .pkg.tar.zst gerado" >&2; exit 1; }
 saida="thorium-browser_${VER_UP}_${VARIANT}.pkg.tar.zst"
 cp "$pkg" "/github/workspace/$saida"
 ls -lh "/github/workspace/$saida"

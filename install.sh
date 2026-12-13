@@ -79,8 +79,8 @@ EOF
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-		--version) shift; VERSION="${1:-}" ;;
-		--local) shift; LOCAL="${1:-}" ;;
+		--version) shift; [ $# -gt 0 ] || die "--version exige um valor"; VERSION="$1" ;;
+		--local) shift; [ $# -gt 0 ] || die "--local exige um valor"; LOCAL="$1" ;;
 		--uninstall) UNINSTALL=1 ;;
 		-h|--help) usage ;;
 		*) die "opção desconhecida: $1" ;;
@@ -194,7 +194,9 @@ else
 	if [ -n "$SUMS_URL" ]; then
 		info "conferindo checksum de $ASSET"
 		download "$SUMS_URL" "$TMPD/SHA256SUMS"
-		(cd "$TMPD" && grep -F -- " $ASSET" SHA256SUMS | sha256sum -c --status) \
+		SUM_LINE="$(grep -F -- " $ASSET" "$TMPD/SHA256SUMS" || true)"
+		[ -n "$SUM_LINE" ] || die "$ASSET não está no SHA256SUMS da release"
+		(cd "$TMPD" && printf '%s\n' "$SUM_LINE" | sha256sum -c --status) \
 			|| die "o checksum de $ASSET não bate"
 	else
 		warn "release sem SHA256SUMS; instalando sem verificação"

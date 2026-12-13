@@ -108,7 +108,8 @@ reempacotados com o PKGBUILD próprio deste repositório.
 ## 🏗 Como funciona
 
 1. **GitHub Actions** (`.github/workflows/build.yml`) roda em container Arch:
-   detecta a versão mais recente do upstream (gz83/thorium), gera o PKGBUILD
+   detecta a versão mais recente do upstream (gz83/thorium) que já tenha
+   pacotes Linux (.deb), gera o PKGBUILD
    deste repositório apontando para o `.deb` dessa release e reempacota com
    `makepkg` → `.pkg.tar.zst`
 2. O pacote vai para a [release](https://github.com/LucianoSkx/thorium-installer/releases)

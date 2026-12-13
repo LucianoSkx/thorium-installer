@@ -13,6 +13,11 @@ on:
         description: 'Tag da release (passe tag para reconstruir sempre; vazio = detecta a ultima do upstream e constroi somente se ainda nao publicada)'
         required: false
 
+concurrency:
+  # schedule e dispatch manual não podem publicar em paralelo
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # fonte única da versão: release mais recente do upstream (ou input manual)
   version:
@@ -34,10 +39,13 @@ jobs:
             ver="${INPUT_TAG#v}"; ver="${ver#M}"
             changed=true   # manual: sempre reconstroi
           else
+            # a release mais nova pode ainda nao ter os .deb (ex.: so Windows);
+            # pega a mais recente que tenha pacote Linux
             ver=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-              https://api.github.com/repos/gz83/thorium/releases/latest \
-              | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)
-            ver="${ver#M}"   # upstream usa M156.0.8078.28; aqui e so o numero
+              "https://api.github.com/repos/gz83/thorium/releases?per_page=15" \
+              | jq -r 'map(select(any(.assets[]?; .name | endswith(".deb")))) | (.[0] // {}) | .tag_name // empty')
+            [ -n "$ver" ] || { echo "nenhuma release do upstream com .deb" >&2; exit 1; }
+            ver="${ver#M}"   # upstream usa prefixo M
             # repositorio sem release propia: curl falha => own vazio => changed=true
             own=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
               "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
